@@ -5,7 +5,7 @@ from django.db import connection
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
 from django.contrib import messages
-from .models import TrackerSettings
+from .models import Tracker, TrackerSettings
 
 @login_required
 def home(request):
@@ -15,7 +15,7 @@ def dashboard(request):
     return render(request,'tracker/dashboard.html')
 @login_required
 def trackers(request):
-    return render(request,'tracker/trackers.html')
+    return render(request,'tracker/trackers.html',{'status_choices': Tracker.Status.choices})
 
 @login_required
 def settings_page(request):

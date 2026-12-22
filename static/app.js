@@ -16,7 +16,7 @@ async function api(path,options={}){
   if(!res.ok)throw new Error(res.status===401?'Your session has expired. Please sign in again.':errorText(value));
   return value;
 }
-function pill(status){return node('span','status-pill '+String(status).toLowerCase(),status);}
+function pill(status){return node('span','status-pill '+String(status).toLowerCase().replaceAll(' ','-'),status);}
 function dateLabel(d){if(!d)return '—';const dt=new Date(d+'T00:00:00');return Number.isNaN(dt.getTime())?d:dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
 function cell(row,value,cls=''){const td=node('td',cls);if(value instanceof Node)td.append(value);else td.textContent=value??'—';row.append(td);return td;}
 function emptyRow(body,col,text='No records found.'){const tr=node('tr'),td=node('td','empty',text);td.colSpan=col;tr.append(td);body.replaceChildren(tr);}
@@ -82,7 +82,7 @@ function setupTrackers(){
     const today=document.body.dataset.today;
     const defaults={status:'Open',developer:user,owner:user,created_date:today};
     for(const [key,label,type,required,wide] of fields){const box=node('div','field'+(wide?' full-field':''));const lab=node('label','',label+(required?' *':''));lab.htmlFor='field-'+key;let input;
-      if(type==='developer'||type==='status'){input=node('select');if(type==='developer'){const users=developers.filter(d=>d.active||d.username===record?.developer);users.forEach(d=>input.append(new Option(d.name+(d.name!==d.username?' ('+d.username+')':''),d.username)));}else ['Open','Closed','Rejected'].forEach(x=>input.append(new Option(x,x)));}
+      if(type==='developer'||type==='status'){input=node('select');if(type==='developer'){const users=developers.filter(d=>d.active||d.username===record?.developer);users.forEach(d=>input.append(new Option(d.name+(d.name!==d.username?' ('+d.username+')':''),d.username)));}else Array.from($('status-filter').options).filter(option=>option.value).forEach(option=>input.append(new Option(option.text,option.value)));}
       else if(type==='textarea'){input=node('textarea');if(key==='subject'){input.maxLength=500;}else if(key==='description'){input.rows=6;}}else{input=node('input');input.type=type;if(type==='text')input.maxLength=({tracker_no:80,department:120,type_of_request:120,owner:150,release_pull_request:500})[key]||500;}
       input.id='field-'+key;input.name=key;input.required=!!required;input.value=record?(record[key]??''):(defaults[key]||'');input.disabled=!editable||(key==='tracker_no'&&!!record)||(key==='developer'&&!staff);box.append(lab,input);container.append(box);
     }

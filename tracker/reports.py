@@ -5,7 +5,11 @@ from django.db.models.functions import TruncMonth, ExtractYear
 from django.utils import timezone
 from .models import Tracker, TrackerSettings
 
-COUNTS = {'total':Count('pk'),'open':Count('pk',filter=Q(status='Open')),
+# The dashboard keeps the original Open/Closed/Rejected grouping; all
+# non-terminal workflow stages count towards Open.
+OPEN_STATUSES = [value for value in Tracker.Status.values
+                 if value not in (Tracker.Status.CLOSED, Tracker.Status.REJECTED)]
+COUNTS = {'total':Count('pk'),'open':Count('pk',filter=Q(status__in=OPEN_STATUSES)),
           'closed':Count('pk',filter=Q(status='Closed')),'rejected':Count('pk',filter=Q(status='Rejected'))}
 
 def counts(qs):

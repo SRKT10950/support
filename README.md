@@ -28,7 +28,7 @@ There is no public signup and no tracker-delete API. Superusers can manage all a
 
 ## Reporting definitions
 
-All report filters and groupings use **Created Date** (not insertion timestamp or deployment date), and count each tracker's **current** status. Today's activity means records with Created Date equal to today in the configured application timezone; it is not an activity-event log. Current FY uses the start month from Settings and is independent of the overall filter, as is Today's activity on Dashboard. A month with no year selected matches that calendar month in all years. Weeks, historical status transitions, and zero-filled months with no data are not included.
+All report filters and groupings use **Created Date** (not insertion timestamp or deployment date), and count each tracker's **current** status. The Open reporting category also includes In Progress, In UAT, Pending For Deployment, Under Discussion and On Hold; tracker filters still distinguish each exact status. Today's activity means records with Created Date equal to today in the configured application timezone; it is not an activity-event log. Current FY uses the start month from Settings and is independent of the overall filter, as is Today's activity on Dashboard. A month with no year selected matches that calendar month in all years. Weeks, historical status transitions, and zero-filled months with no data are not included.
 
 The list's default order is actual insertion timestamp descending, then database ID descending (so recently imported historical records appear first). Tracker No. is immutable, unique and case-sensitive. Dates are ISO date-only values (YYYY-MM-DD).
 

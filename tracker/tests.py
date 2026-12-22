@@ -156,6 +156,46 @@ class TrackerTests(TestCase):
         self.assertEqual(c.get(f'/api/v1/trackers/{pk}/').data['description'], 'Updated detail')
         self.assertEqual(c.patch(f'/api/v1/trackers/{pk}/', {'description': None}, format='json').status_code, 400)
 
+    def test_workflow_statuses_and_reports(self):
+        stages = ['In Progress', 'In UAT', 'Pending For Deployment', 'Under Discussion', 'On Hold']
+        r = self.bulk('upsert', [self.record(f'ST-WF-{i}', status=stage, created_date=self.today.isoformat())
+                                 for i, stage in enumerate(stages)])
+        self.assertEqual(r.status_code, 200, r.data)
+        c = self.api(self.admin)
+        for i, stage in enumerate(stages):
+            with self.subTest(stage=stage):
+                r = c.get('/api/v1/trackers/', {'status': stage})
+                self.assertEqual(r.status_code, 200, r.data)
+                self.assertEqual(r.data['count'], 1)
+                self.assertEqual(r.data['results'][0]['status'], stage)
+                self.assertEqual(Tracker.objects.get(tracker_no=f'ST-WF-{i}').status, stage)
+        r = c.get('/api/v1/reports/dashboard/')
+        self.assertEqual(r.data['totals'], {'total': 8, 'open': 6, 'closed': 1, 'rejected': 1})
+        self.assertEqual(r.data['today'], {'total': 7, 'open': 6, 'closed': 1, 'rejected': 0})
+        for grouping in ('yearly', 'monthly', 'developers', 'departments'):
+            self.assertEqual(sum(row['open'] for row in r.data[grouping]), 6)
+            for row in r.data[grouping]:
+                self.assertEqual(row['total'], row['open'] + row['closed'] + row['rejected'])
+        home = self.api(self.alice).get('/api/v1/reports/home/')
+        self.assertEqual(home.data['totals'], {'total': 7, 'open': 5, 'closed': 1, 'rejected': 1})
+        self.assertEqual(home.data['current_fy']['open'], 5)
+        client = Client()
+        client.force_login(self.admin)
+        page = client.get('/trackers/')
+        for stage in stages:
+            self.assertContains(page, f'<option value="{stage}">{stage}</option>', html=True)
+
+    def test_workflow_status_transitions(self):
+        c = self.api(self.alice)
+        r = c.post('/api/v1/trackers/', self.record('ST-WORKFLOW', status='In Progress'), format='json')
+        self.assertEqual(r.status_code, 201, r.data)
+        url = f"/api/v1/trackers/{r.data['id']}/"
+        for stage in ('In UAT', 'Pending For Deployment', 'Under Discussion', 'On Hold', 'Closed'):
+            r = c.patch(url, {'status': stage}, format='json')
+            self.assertEqual(r.status_code, 200, r.data)
+            self.assertEqual(r.data['status'], stage)
+        self.assertEqual(c.patch(url, {'status': 'Invalid stage'}, format='json').status_code, 400)
+
     def test_session_csrf(self):
         c=Client(enforce_csrf_checks=True)
         c.force_login(self.alice)

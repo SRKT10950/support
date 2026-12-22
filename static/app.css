@@ -13,3 +13,10 @@
 
 .tracker-table td.description-preview{min-width:200px;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detail-form #field-description{min-height:130px;resize:vertical}
+
+/* Workflow statuses keep their exact label in the tracker and use distinct, accessible badges. */
+.status-pill.in-progress{background:#e5efff;color:#234eaa}
+.status-pill.in-uat{background:#eee9ff;color:#593ba7}
+.status-pill.pending-for-deployment{background:#fff0d9;color:#8b4d0b}
+.status-pill.under-discussion{background:#e1f5f8;color:#11606d}
+.status-pill.on-hold{background:#edf0f5;color:#526078}

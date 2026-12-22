@@ -6,6 +6,11 @@ from django.utils import timezone
 class Tracker(models.Model):
     class Status(models.TextChoices):
         OPEN = 'Open', 'Open'
+        IN_PROGRESS = 'In Progress', 'In Progress'
+        IN_UAT = 'In UAT', 'In UAT'
+        PENDING_FOR_DEPLOYMENT = 'Pending For Deployment', 'Pending For Deployment'
+        UNDER_DISCUSSION = 'Under Discussion', 'Under Discussion'
+        ON_HOLD = 'On Hold', 'On Hold'
         CLOSED = 'Closed', 'Closed'
         REJECTED = 'Rejected', 'Rejected'
     tracker_no = models.CharField(max_length=80, unique=True, verbose_name='Tracker No.')
@@ -14,7 +19,7 @@ class Tracker(models.Model):
     description = models.TextField(blank=True, default='')
     type_of_request = models.CharField(max_length=120)
     developer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='trackers')
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN, db_index=True)
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.OPEN, db_index=True)
     expected_prod_deployment_date = models.DateField(null=True,blank=True)
     prod_deployment_date = models.DateField(null=True,blank=True)
     business_approval_date = models.DateField(null=True,blank=True)
@@ -30,7 +35,7 @@ class Tracker(models.Model):
             models.Index(fields=['developer','created_date'],name='tracker_dev_date_idx'),
             models.Index(fields=['created_date','status'],name='tracker_date_status_idx'),
         ]
-        constraints = [models.CheckConstraint(condition=models.Q(status__in=['Open','Closed','Rejected']),name='tracker_valid_status')]
+        constraints = [models.CheckConstraint(condition=models.Q(status__in=['Open','In Progress','In UAT','Pending For Deployment','Under Discussion','On Hold','Closed','Rejected']),name='tracker_valid_status')]
     def __str__(self):
         return f'{self.tracker_no} — {self.subject}'
 

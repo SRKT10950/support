@@ -21,7 +21,7 @@ Tokens have the same access as the associated user. Keep them out of repositorie
 | Description | description | optional multiline plain text, default empty string |
 | Type of Request | type_of_request | string, required, max 120 |
 | Developer | developer | registered active username, required on create |
-| Status | status | Open / Closed / Rejected; default Open |
+| Status | status | Open / In Progress / In UAT / Pending For Deployment / Under Discussion / On Hold / Closed / Rejected; default Open |
 | Expected Prod Deployment Date | expected_prod_deployment_date | ISO date or null |
 | Prod Deployment Date | prod_deployment_date | ISO date or null |
 | Business Approval Date | business_approval_date | ISO date or null |
@@ -85,6 +85,8 @@ Row numbers are 1-based. HTTP 409 means a conflicting write occurred; check curr
 curl "$BASE_URL/api/v1/trackers/?q=payment&page=1&status=Open" \
   -H "Authorization: Token $TRACKER_TOKEN"
 ```
+
+Status filters accept an exact status value (for example, `status=In%20UAT`). Dashboard and Home Open counts include Open, In Progress, In UAT, Pending For Deployment, Under Discussion and On Hold. Closed and Rejected remain separate.
 
 Optional parameters: `q` (case-insensitive search across tracker number, subject, description, department, type, developer username/name, owner and pull request), page, status, department, developer (username), mine=1, year=2026, month=12. Results include count, next, previous and results. Page size is fixed at 100; most recently inserted first. Direct lookup/patch uses the numeric id returned by list or create.
 
