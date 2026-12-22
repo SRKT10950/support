@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block title %}Dashboard · Support Tracker{% endblock %}{% block crumb %}Dashboard{% endblock %}
+{% block content %}
+<section data-page="dashboard">
+<div class="page-heading"><div><h1>Dashboard</h1><p>Team-wide support request activity and performance.</p></div>{% include 'tracker/filters.html' %}</div>
+<div class="error-slot" id="report-error" role="alert"></div>
+<div class="section-heading"><div><h2>Selected period</h2><p id="period-label">All trackers by created date</p></div></div><div class="metrics" id="totals" aria-live="polite"></div>
+<div class="section-heading today-heading"><div><h2>Today’s activity</h2><p id="today-label">Created today · independent of selected period</p></div></div><div class="metrics compact" id="today" aria-live="polite"></div>
+<div class="report-grid">
+<section class="panel wide"><div class="panel-heading"><div><h2>Month-wise performance</h2><p>Current statuses of trackers by creation month.</p></div><div class="legend"><span class="legend-dot closed">Closed</span><span class="legend-dot open">Open</span><span class="legend-dot rejected">Rejected</span></div></div><div id="month-chart" class="bar-chart" aria-label="Monthly status distribution"></div><div id="monthly" class="report-table"></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Year-wise</h2><p>Annual tracker totals.</p></div></div><div id="yearly" class="report-table"></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Department-wise</h2><p>Requests by department.</p></div></div><div id="departments" class="report-table"></div></section>
+<section class="panel wide"><div class="panel-heading"><div><h2>Developer-wise</h2><p>Workload and current status by assigned developer.</p></div></div><div id="developers" class="report-table"></div></section>
+</div>
+</section>
+{% endblock %}

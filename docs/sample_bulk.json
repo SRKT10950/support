@@ -1,0 +1,32 @@
+{
+  "records": [
+    {
+      "tracker_no": "ST-0001",
+      "department": "IT",
+      "subject": "Payment gateway issue",
+      "type_of_request": "Bug",
+      "developer": "developer1",
+      "status": "Open",
+      "expected_prod_deployment_date": "2026-12-24",
+      "prod_deployment_date": null,
+      "business_approval_date": null,
+      "release_pull_request": "",
+      "created_date": "2026-12-22",
+      "owner": "Operations"
+    },
+    {
+      "tracker_no": "ST-0002",
+      "department": "Finance",
+      "subject": "Invoice export improvement",
+      "type_of_request": "Enhancement",
+      "developer": "developer2",
+      "status": "Closed",
+      "expected_prod_deployment_date": "2026-12-20",
+      "prod_deployment_date": "2026-12-20",
+      "business_approval_date": "2026-12-18",
+      "release_pull_request": "PR-123",
+      "created_date": "2026-12-15",
+      "owner": "Finance Operations"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}Support Tracker{% endblock %}</title><link rel="stylesheet" href="{% static 'app.css' %}"><script defer src="{% static 'app.js' %}"></script></head>
+<body data-today="{% now "Y-m-d" %}" data-user="{{ request.user.username }}" data-staff="{{ request.user.is_staff|yesno:'true,false' }}">
+{% if user.is_authenticated %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4L19 6M5 5h8M5 21h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Support<span class="brand-accent"> Tracker</span></span></a>
+    <nav aria-label="Primary navigation">
+      <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg>Home</a>
+      <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Dashboard</a>
+      <a href="{% url 'trackers' %}" class="{% if request.resolver_match.url_name == 'trackers' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>Trackers</a>
+      {% if user.is_staff %}<a href="{% url 'settings' %}" class="{% if request.resolver_match.url_name == 'settings' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="m12 2 2 3 4 1 3 4-2 3v4l-4 2-3 3-3-3-4-2v-4l-2-3 3-4 4-1z"/><circle cx="12" cy="12" r="3"/></svg>Settings</a>{% endif %}
+    </nav>
+    <div class="sidebar-bottom"><a href="{% url 'password' %}">Change password</a>{% if user.is_staff %}<a href="/admin/">Administration ↗</a>{% endif %}</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div class="top-left"><button class="mobile-menu" type="button" aria-label="Toggle navigation">☰</button><span class="breadcrumb">Support Tracker <span> / </span>{% block crumb %}{% endblock %}</span></div><div class="account"><span class="avatar">{{ user.username|first|upper }}</span><div><strong>{{ user.get_full_name|default:user.username }}</strong><small>{% if user.is_staff %}Administrator{% else %}Developer{% endif %}</small></div><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button" type="submit">Sign out</button></form></div></header>
+    <main class="content">{% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% else %}{% block guest %}{% endblock %}{% endif %}
+</body></html>

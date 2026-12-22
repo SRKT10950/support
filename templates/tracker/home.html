@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Home · Support Tracker{% endblock %}{% block crumb %}Home{% endblock %}
+{% block content %}
+<section data-page="home">
+<div class="page-heading"><div><h1>My workspace</h1><p>Welcome, {{ request.user.first_name|default:request.user.username }}. Here’s your assigned work at a glance.</p></div><a class="button primary" href="{% url 'trackers' %}?mine=1">View my trackers <span>→</span></a></div>
+<div class="section-heading"><div><h2>Overall activity</h2><p>Trackers assigned to you by created date.</p></div>{% include 'tracker/filters.html' %}</div>
+<div class="error-slot" id="report-error" role="alert"></div><div class="metrics" id="totals" aria-live="polite"></div>
+<div class="section-heading"><div><h2>Current fiscal year</h2><p id="fy-range">Loading fiscal year…</p></div><span class="tag" id="fy-label">FY</span></div>
+<div class="metrics" id="fy" aria-live="polite"></div>
+<div class="panel recent-panel"><div class="panel-heading"><div><h2>Recently added to my queue</h2><p>Latest trackers assigned to you.</p></div><a href="{% url 'trackers' %}?mine=1" class="inline-link">View all →</a></div>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Tracker No.</th><th>Subject</th><th>Department</th><th>Status</th><th>Created date</th></tr></thead><tbody id="my-recent"></tbody></table></div></div>
+</section>
+{% endblock %}

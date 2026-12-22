@@ -1,0 +1,129 @@
+from datetime import date, timedelta
+from unittest.mock import patch
+from django.contrib.auth import get_user_model
+from django.test import TestCase, Client
+from django.utils import timezone
+from rest_framework.test import APIClient
+from rest_framework.authtoken.models import Token
+from .models import Tracker, TrackerSettings
+
+class TrackerTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User=get_user_model()
+        cls.admin=User.objects.create_superuser('admin',password='test-password-long')
+        cls.alice=User.objects.create_user('alice',password='test-password-long',first_name='Alice')
+        cls.bob=User.objects.create_user('bob',password='test-password-long')
+        cls.today=timezone.localdate()
+        cls.a=Tracker.objects.create(tracker_no='ST-001',department='IT',subject='Gateway issue',type_of_request='Bug',developer=cls.alice,status='Closed',owner='ops',created_date=cls.today)
+        cls.b=Tracker.objects.create(tracker_no='ST-002',department='HR',subject='Workflow request',type_of_request='Enhancement',developer=cls.bob,status='Open',owner='ops',created_date=cls.today)
+        cls.c=Tracker.objects.create(tracker_no='ST-003',department='IT',subject='Denied request',type_of_request='Request',developer=cls.alice,status='Rejected',owner='ops',created_date=date(2024,3,1))
+    def api(self,user=None):
+        c=APIClient()
+        if user:c.force_authenticate(user=user)
+        return c
+    def record(self,no,**kwargs):
+        return {'tracker_no':no,'department':'IT','subject':'New tracker','type_of_request':'Request','developer':'alice','owner':'ops',**kwargs}
+    def bulk(self,mode,records,user=None):
+        return self.api(user or self.admin).post(f'/api/v1/trackers/bulk/{mode}/',{'records':records},format='json')
+    def test_authentication(self):
+        self.assertEqual(self.api().get('/api/v1/trackers/').status_code,401)
+        self.assertEqual(Client().get('/').status_code,302)
+    def test_token_authentication(self):
+        token=Token.objects.create(user=self.admin)
+        c=APIClient()
+        c.credentials(HTTP_AUTHORIZATION='Token '+token.key)
+        self.assertEqual(c.get('/api/v1/trackers/').status_code,200)
+        self.assertEqual(c.post('/api/v1/trackers/bulk/insert/',[self.record('ST-010')],format='json').status_code,201)
+    def test_developer_write_permissions(self):
+        c=self.api(self.alice)
+        self.assertEqual(c.patch(f'/api/v1/trackers/{self.b.pk}/',{'status':'Closed'},format='json').status_code,403)
+        self.assertEqual(c.patch(f'/api/v1/trackers/{self.a.pk}/',{'developer':'bob'},format='json').status_code,403)
+        self.assertEqual(c.patch(f'/api/v1/trackers/{self.a.pk}/',{'status':'Open'},format='json').status_code,200)
+        self.assertEqual(c.post('/api/v1/trackers/',self.record('ST-004'),format='json').status_code,201)
+        self.assertEqual(c.post('/api/v1/trackers/',self.record('ST-005',developer='bob'),format='json').status_code,403)
+        self.assertEqual(self.bulk('insert',[self.record('ST-006')],self.alice).status_code,403)
+    def test_bulk_insert_and_conflict(self):
+        r=self.bulk('insert',[self.record('ST-100'),self.record('ST-101',status='Closed')])
+        self.assertEqual(r.status_code,201,r.data)
+        self.assertEqual(r.data['inserted'],2)
+        r=self.bulk('insert',[self.record('ST-102'),self.record('ST-100')])
+        self.assertEqual(r.status_code,400)
+        self.assertFalse(Tracker.objects.filter(tracker_no='ST-102').exists())
+    def test_bulk_update_partial_and_rollback(self):
+        r=self.bulk('update',[{'tracker_no':'ST-001','status':'Open'},{'tracker_no':'missing','status':'Rejected'}])
+        self.assertEqual(r.status_code,400)
+        self.a.refresh_from_db();self.assertEqual(self.a.status,'Closed')
+        r=self.bulk('update',[{'tracker_no':'ST-001','prod_deployment_date':None,'status':'Open'}])
+        self.assertEqual(r.status_code,200,r.data);self.a.refresh_from_db()
+        self.assertEqual(self.a.status,'Open');self.assertEqual(self.a.subject,'Gateway issue')
+    def test_upsert_and_idempotence(self):
+        records=[{'tracker_no':'ST-001','subject':'Updated subject'},self.record('ST-110',status='Rejected')]
+        r=self.bulk('upsert',records);self.assertEqual(r.status_code,200,r.data)
+        self.assertEqual((r.data['inserted'],r.data['updated']),(1,1))
+        again=self.bulk('upsert',records);self.assertEqual((again.data['inserted'],again.data['updated']),(0,2))
+        self.assertEqual(Tracker.objects.filter(tracker_no='ST-110').count(),1)
+    def test_bulk_validation_atomic(self):
+        for bad in [self.record('BAD',status='Unknown'),self.record('BAD',developer='missing'),self.record('BAD',created_date='invalid'),self.record('BAD',unexpected='value')]:
+            r=self.bulk('upsert',[self.record('GOOD'),bad])
+            self.assertEqual(r.status_code,400,r.data)
+            self.assertFalse(Tracker.objects.filter(tracker_no='GOOD').exists())
+        r=self.bulk('upsert',[self.record('DUP'),self.record(' DUP ')])
+        self.assertEqual(r.status_code,400);self.assertFalse(Tracker.objects.filter(tracker_no='DUP').exists())
+    def test_required_and_immutable_tracker_no(self):
+        c=self.api(self.admin)
+        self.assertEqual(c.post('/api/v1/trackers/',self.record('ST-001'),format='json').status_code,400)
+        self.assertEqual(c.patch(f'/api/v1/trackers/{self.a.pk}/',{'tracker_no':'NEW'},format='json').status_code,400)
+    def test_dashboard_reports(self):
+        r=self.api(self.alice).get('/api/v1/reports/dashboard/')
+        self.assertEqual(r.status_code,200,r.data)
+        d=r.data
+        self.assertEqual(d['totals'],{'total':3,'open':1,'closed':1,'rejected':1})
+        self.assertEqual(d['today'],{'total':2,'open':1,'closed':1,'rejected':0})
+        self.assertEqual(sum(x['total'] for x in d['monthly']),3)
+        self.assertEqual(sum(x['total'] for x in d['yearly']),3)
+        self.assertEqual(sum(x['total'] for x in d['departments']),3)
+        self.assertEqual(sum(x['total'] for x in d['developers']),3)
+        filtered=self.api(self.alice).get('/api/v1/reports/dashboard/?year=2024&month=3')
+        self.assertEqual(filtered.data['totals']['total'],1)
+        self.assertEqual(filtered.data['today']['total'],2)
+        self.assertEqual(self.api(self.admin).get('/api/v1/reports/dashboard/?month=13').status_code,400)
+    def test_home_scope_and_fy(self):
+        TrackerSettings.objects.filter(pk=1).update(fiscal_year_start_month=4)
+        Tracker.objects.create(**{**self.record('ST-FY'), 'developer':self.alice,'created_date':date(2025,4,1)})
+        Tracker.objects.create(**{**self.record('ST-BEFORE'), 'developer':self.alice,'created_date':date(2025,3,31)})
+        Tracker.objects.create(**{**self.record('ST-FUTURE'), 'developer':self.alice,'created_date':date(2026,4,1)})
+        with patch('tracker.reports.timezone.localdate',return_value=date(2025,12,1)):
+            r=self.api(self.alice).get('/api/v1/reports/home/?year=2024')
+        self.assertEqual(r.data['totals']['total'],1)
+        expected=Tracker.objects.filter(developer=self.alice,created_date__gte=date(2025,4,1),created_date__lt=date(2026,4,1)).count()
+        self.assertEqual(r.data['current_fy']['total'],expected)
+        self.assertEqual(r.data['fy_start'],'2025-04-01')
+        self.assertEqual(r.data['fy_end_exclusive'],'2026-04-01')
+    def test_search_pagination_and_mine(self):
+        Tracker.objects.bulk_create([Tracker(tracker_no=f'P-{i}',department='IT',subject='Pagination test',type_of_request='Bug',developer=self.alice,owner='ops') for i in range(110)])
+        c=self.api(self.alice)
+        r=c.get('/api/v1/trackers/?q=Pagination')
+        self.assertEqual((r.data['count'],len(r.data['results'])),(110,100))
+        self.assertEqual(r.data['results'][0]['tracker_no'],'P-109')
+        self.assertEqual(len(c.get('/api/v1/trackers/?q=Pagination&page=2').data['results']),10)
+        self.assertEqual(c.get('/api/v1/trackers/?q=Gateway').data['count'],1)
+        self.assertEqual(c.get('/api/v1/trackers/?mine=1').data['count'],112)
+        self.assertEqual(c.get(f'/api/v1/trackers/{self.a.pk}/').data['tracker_no'],'ST-001')
+    def test_pages_and_settings(self):
+        client=Client();client.force_login(self.alice)
+        for url in ('/','/dashboard/','/trackers/','/password/'):
+            self.assertEqual(client.get(url).status_code,200,url)
+        self.assertEqual(client.get('/settings/').status_code,403)
+        client.force_login(self.admin)
+        self.assertEqual(client.get('/settings/').status_code,200)
+        self.assertEqual(client.post('/settings/',{'fiscal_year_start_month':7}).status_code,302)
+        self.assertEqual(TrackerSettings.current().fiscal_year_start_month,7)
+        self.assertEqual(client.get('/health/').status_code,200)
+    def test_session_csrf(self):
+        c=Client(enforce_csrf_checks=True)
+        c.force_login(self.alice)
+        self.assertEqual(c.patch(f'/api/v1/trackers/{self.a.pk}/',{'status':'Open'},content_type='application/json').status_code,403)
+        c.get('/trackers/')
+        csrf=c.cookies['csrftoken'].value
+        self.assertEqual(c.patch(f'/api/v1/trackers/{self.a.pk}/',{'status':'Open'},content_type='application/json',HTTP_X_CSRFTOKEN=csrf).status_code,200)

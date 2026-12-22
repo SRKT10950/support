@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Settings · Support Tracker{% endblock %}{% block crumb %}Settings{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Settings</h1><p>Configure reporting periods and administrative access.</p></div></div>
+<section class="panel settings-panel"><div class="panel-heading"><div><h2>Fiscal year</h2><p>Applies to the Current fiscal year summary on the Home page for every developer.</p></div></div><form method="post" class="setting-form">{% csrf_token %}<div><label for="fy-month">Fiscal year starts in</label><select id="fy-month" name="fiscal_year_start_month">{% for value,name in months %}<option value="{{ value }}" {% if settings.fiscal_year_start_month == value %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div><p class="muted">For an April start, the fiscal year runs from 1 April to 31 March of the following year.</p><button class="button primary" type="submit">Save settings</button></form></section>
+<section class="panel settings-panel"><div class="panel-heading"><div><h2>Administration</h2><p>Manage developer accounts and API tokens in Django administration.</p></div></div><div class="setting-links"><a href="/admin/auth/user/">Manage users →</a><a href="/admin/authtoken/tokenproxy/">Manage API tokens →</a></div></section>
+{% endblock %}
