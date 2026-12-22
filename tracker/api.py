@@ -11,7 +11,7 @@ from .serializers import TrackerSerializer
 from .reports import dashboard_report, home_report, period_filter
 from .pagination import RecentPagination
 
-WRITE_FIELDS = {'tracker_no','department','subject','type_of_request','developer','status','expected_prod_deployment_date',
+WRITE_FIELDS = {'tracker_no','department','subject','description','type_of_request','developer','status','expected_prod_deployment_date',
                 'prod_deployment_date','business_approval_date','release_pull_request','created_date','owner'}
 
 def lock_writes():
@@ -35,7 +35,7 @@ class TrackerList(generics.ListCreateAPIView):
             qs=qs.filter(developer=self.request.user)
         q=self.request.query_params.get('q','').strip()
         if q:
-            qs=qs.filter(Q(tracker_no__icontains=q)|Q(subject__icontains=q)|Q(department__icontains=q)|
+            qs=qs.filter(Q(tracker_no__icontains=q)|Q(subject__icontains=q)|Q(description__icontains=q)|Q(department__icontains=q)|
                          Q(type_of_request__icontains=q)|Q(developer__username__icontains=q)|
                          Q(developer__first_name__icontains=q)|Q(developer__last_name__icontains=q)|
                          Q(owner__icontains=q)|Q(release_pull_request__icontains=q))

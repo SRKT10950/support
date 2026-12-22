@@ -5,7 +5,7 @@ from .models import Tracker, TrackerSettings
 class TrackerAdmin(admin.ModelAdmin):
     list_display = ('tracker_no','subject','developer','department','status','created_date')
     list_filter = ('status','department','developer','created_date')
-    search_fields = ('tracker_no','subject','department','developer__username','owner','release_pull_request')
+    search_fields = ('tracker_no','subject','description','department','developer__username','owner','release_pull_request')
     autocomplete_fields = ('developer',)
     readonly_fields = ('inserted_at','updated_at')
     list_per_page = 100

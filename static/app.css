@@ -10,3 +10,6 @@
 .tracker-table th:first-child{left:0;z-index:2}
 .tracker-table td:first-child .text-button{padding:3px 0;white-space:nowrap;text-align:left}
 .tracker-table tbody tr:hover td:first-child{background:#f7f9ff}
+
+.tracker-table td.description-preview{min-width:200px;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-form #field-description{min-height:130px;resize:vertical}

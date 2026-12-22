@@ -8,7 +8,7 @@ class TrackerSerializer(serializers.ModelSerializer):
     developer_name = serializers.SerializerMethodField()
     class Meta:
         model = Tracker
-        fields = ('id','tracker_no','department','subject','type_of_request','developer','developer_name','status',
+        fields = ('id','tracker_no','department','subject','description','type_of_request','developer','developer_name','status',
                   'expected_prod_deployment_date','prod_deployment_date','business_approval_date','release_pull_request',
                   'created_date','owner','inserted_at','updated_at')
         read_only_fields = ('id','inserted_at','updated_at','developer_name')

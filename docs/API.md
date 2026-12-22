@@ -18,6 +18,7 @@ Tokens have the same access as the associated user. Keep them out of repositorie
 | Tracker No. | tracker_no | string, required, max 80, unique, case-sensitive |
 | Department | department | string, required, max 120 |
 | Subject | subject | string, required, max 500 |
+| Description | description | optional multiline plain text, default empty string |
 | Type of Request | type_of_request | string, required, max 120 |
 | Developer | developer | registered active username, required on create |
 | Status | status | Open / Closed / Rejected; default Open |
@@ -28,7 +29,7 @@ Tokens have the same access as the associated user. Keep them out of repositorie
 | Created Date | created_date | ISO date, defaults to today's app-local date |
 | Owner | owner | string, required, max 150 |
 
-Read-only fields returned: id, developer_name, inserted_at and updated_at. Do not include them in write payloads. Tracker numbers are trimmed and cannot be reassigned. For updates, omit unchanged fields; explicitly send null to clear a nullable date or an empty string to clear Release Pull Request. Created Date is required to be a valid date if supplied.
+Read-only fields returned: id, developer_name, inserted_at and updated_at. Do not include them in write payloads. Tracker numbers are trimmed and cannot be reassigned. For updates, omit unchanged fields; explicitly send null to clear a nullable date or an empty string to clear Description or Release Pull Request. Created Date is required to be a valid date if supplied.
 
 ## INSERT (new rows only)
 
@@ -85,7 +86,7 @@ curl "$BASE_URL/api/v1/trackers/?q=payment&page=1&status=Open" \
   -H "Authorization: Token $TRACKER_TOKEN"
 ```
 
-Optional parameters: `q` (case-insensitive search across tracker number, subject, department, type, developer username/name, owner and pull request), page, status, department, developer (username), mine=1, year=2026, month=12. Results include count, next, previous and results. Page size is fixed at 100; most recently inserted first. Direct lookup/patch uses the numeric id returned by list or create.
+Optional parameters: `q` (case-insensitive search across tracker number, subject, description, department, type, developer username/name, owner and pull request), page, status, department, developer (username), mine=1, year=2026, month=12. Results include count, next, previous and results. Page size is fixed at 100; most recently inserted first. Direct lookup/patch uses the numeric id returned by list or create.
 
 ## Reports
 

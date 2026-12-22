@@ -11,6 +11,7 @@ class Tracker(models.Model):
     tracker_no = models.CharField(max_length=80, unique=True, verbose_name='Tracker No.')
     department = models.CharField(max_length=120, db_index=True)
     subject = models.CharField(max_length=500)
+    description = models.TextField(blank=True, default='')
     type_of_request = models.CharField(max_length=120)
     developer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='trackers')
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN, db_index=True)

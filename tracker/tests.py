@@ -120,6 +120,42 @@ class TrackerTests(TestCase):
         self.assertEqual(client.post('/settings/',{'fiscal_year_start_month':7}).status_code,302)
         self.assertEqual(TrackerSettings.current().fiscal_year_start_month,7)
         self.assertEqual(client.get('/health/').status_code,200)
+    def test_description_bulk_and_search(self):
+        detail = 'Intermittent production timeout.\nSecond line: investigate logs.'
+        result = self.bulk('insert', [self.record('ST-DESC', description=detail)])
+        self.assertEqual(result.status_code, 201, result.data)
+        tracker = Tracker.objects.get(tracker_no='ST-DESC')
+        self.assertEqual(tracker.description, detail)
+        self.assertEqual(self.a.description, '')
+        c = self.api(self.admin)
+        response = c.get('/api/v1/trackers/?q=investigate%20logs')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['description'], detail)
+        response = self.bulk('upsert', [{'tracker_no': 'ST-DESC', 'status': 'Closed'}])
+        self.assertEqual(response.status_code, 200, response.data)
+        tracker.refresh_from_db()
+        self.assertEqual(tracker.description, detail)
+        response = self.bulk('upsert', [{'tracker_no': 'ST-DESC', 'description': 'Revised'}])
+        self.assertEqual(response.status_code, 200, response.data)
+        tracker.refresh_from_db()
+        self.assertEqual(tracker.description, 'Revised')
+        response = self.bulk('update', [{'tracker_no': 'ST-DESC', 'description': ''}])
+        self.assertEqual(response.status_code, 200, response.data)
+        tracker.refresh_from_db()
+        self.assertEqual(tracker.description, '')
+
+    def test_description_single_record(self):
+        c = self.api(self.alice)
+        response = c.post('/api/v1/trackers/', self.record('ST-SINGLE', description='Initial detail'), format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        pk = response.data['id']
+        response = c.patch(f'/api/v1/trackers/{pk}/', {'description': 'Updated detail'}, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['description'], 'Updated detail')
+        self.assertEqual(c.get(f'/api/v1/trackers/{pk}/').data['description'], 'Updated detail')
+        self.assertEqual(c.patch(f'/api/v1/trackers/{pk}/', {'description': None}, format='json').status_code, 400)
+
     def test_session_csrf(self):
         c=Client(enforce_csrf_checks=True)
         c.force_login(self.alice)
