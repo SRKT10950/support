@@ -22,6 +22,7 @@ Tokens have the same access as the associated user. Keep them out of repositorie
 | Type of Request | type_of_request | string, required, max 120 |
 | Developer | developer | registered active username, required on create |
 | Status | status | Open / In Progress / In UAT / Pending For Deployment / Under Discussion / On Hold / Closed / Rejected; default Open |
+| External Status | external_status | optional free text, default empty string; independent of internal Status |
 | Expected Prod Deployment Date | expected_prod_deployment_date | ISO date or null |
 | Prod Deployment Date | prod_deployment_date | ISO date or null |
 | Business Approval Date | business_approval_date | ISO date or null |
@@ -31,7 +32,7 @@ Tokens have the same access as the associated user. Keep them out of repositorie
 | Approver Name | approver_name | optional text, max 150, default empty string |
 | Estimated Hrs | estimated_hrs | optional nonnegative decimal, up to 7 whole digits and 2 decimal places; null if unknown |
 
-Read-only fields returned: id, developer_name, inserted_at and updated_at. Do not include them in write payloads. Tracker numbers are trimmed and cannot be reassigned. For updates, omit unchanged fields; explicitly send null to clear a nullable date or an empty string to clear Description, Approver Name, or Release Pull Request. Send null to clear Estimated Hrs. Created Date is required to be a valid date if supplied.
+Read-only fields returned: id, developer_name, inserted_at and updated_at. Do not include them in write payloads. Tracker numbers are trimmed and cannot be reassigned. For updates, omit unchanged fields; explicitly send null to clear a nullable date or an empty string to clear Description, External Status, Approver Name, or Release Pull Request. Send null to clear Estimated Hrs. Created Date is required to be a valid date if supplied.
 
 ## INSERT (new rows only)
 
@@ -90,7 +91,7 @@ curl "$BASE_URL/api/v1/trackers/?q=payment&page=1&status=Open" \
 
 Status filters accept an exact status value (for example, `status=In%20UAT`). Dashboard and Home Open counts include Open, In Progress, In UAT, Pending For Deployment, Under Discussion and On Hold. Closed and Rejected remain separate.
 
-Optional parameters: `q` (case-insensitive search across tracker number, subject, description, department, type, developer username/name, owner, approver name and pull request), page, status, department, developer (username), mine=1, year=2026, month=12. Results include count, next, previous and results. Page size is fixed at 100; most recently inserted first. Direct lookup/patch uses the numeric id returned by list or create.
+Optional parameters: `q` (case-insensitive search across tracker number, subject, description, external status, department, type, developer username/name, owner, approver name and pull request), page, status, department, developer (username), mine=1, year=2026, month=12. Results include count, next, previous and results. Page size is fixed at 100; most recently inserted first. Direct lookup/patch uses the numeric id returned by list or create.
 
 ## Inline list editing
 

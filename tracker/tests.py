@@ -264,6 +264,38 @@ class TrackerTests(TestCase):
         for marker in ('developer-filter','department-filter','edit-list','save-inline','Approver name','Estimated Hrs'):
             self.assertContains(page, marker)
 
+    def test_external_status_is_independent_and_editable(self):
+        external = 'Customer Action awaited / external review'
+        r = self.bulk('insert', [self.record('ST-EXTERNAL', external_status=external)])
+        self.assertEqual(r.status_code, 201, r.data)
+        tr = Tracker.objects.get(tracker_no='ST-EXTERNAL')
+        self.assertEqual(tr.external_status, external)
+        self.assertEqual(tr.status, 'Open')
+        self.assertEqual(self.a.external_status, '')
+        c = self.api(self.alice)
+        results = c.get('/api/v1/trackers/', {'q': 'external review'})
+        self.assertEqual(results.data['count'], 1)
+        self.assertEqual(results.data['results'][0]['external_status'], external)
+        r = c.post('/api/v1/trackers/inline-update/', {'records': [
+            {'tracker_no': 'ST-EXTERNAL', 'external_status': 'UAT Awaited'},
+            {'tracker_no': 'ST-001', 'external_status': 'Resolved externally'}]}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        tr.refresh_from_db()
+        self.assertEqual(tr.external_status, 'UAT Awaited')
+        self.assertEqual(tr.status, 'Open')
+        r = self.bulk('upsert', [{'tracker_no': 'ST-EXTERNAL', 'status': 'In UAT'}])
+        self.assertEqual(r.status_code, 200, r.data)
+        tr.refresh_from_db()
+        self.assertEqual(tr.external_status, 'UAT Awaited')
+        self.assertEqual(tr.status, 'In UAT')
+        r = c.patch(f'/api/v1/trackers/{tr.pk}/', {'external_status': ''}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data['external_status'], '')
+        self.assertEqual(r.data['status'], 'In UAT')
+        client = Client()
+        client.force_login(self.alice)
+        self.assertContains(client.get('/trackers/'), '<th>External Status</th>', html=True)
+
     def test_session_csrf(self):
         c=Client(enforce_csrf_checks=True)
         c.force_login(self.alice)

@@ -20,6 +20,7 @@ class Tracker(models.Model):
     type_of_request = models.CharField(max_length=120)
     developer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='trackers')
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.OPEN, db_index=True)
+    external_status = models.TextField(blank=True, default='', verbose_name='External Status')
     expected_prod_deployment_date = models.DateField(null=True,blank=True)
     prod_deployment_date = models.DateField(null=True,blank=True)
     business_approval_date = models.DateField(null=True,blank=True)

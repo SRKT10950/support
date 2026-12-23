@@ -73,7 +73,7 @@ function setupTrackers(){
     ['tracker_no','Tracker No.','text',true],['department','Department','text',true],
     ['subject','Subject','textarea',true,true],['description','Description','textarea',false,true],
     ['type_of_request','Type of request','text',true],['developer','Developer','developer',true],
-    ['status','Status','status',true],['expected_prod_deployment_date','Expected prod. deployment date','date'],
+    ['status','Status','status',true],['external_status','External Status','textarea'],['expected_prod_deployment_date','Expected prod. deployment date','date'],
     ['prod_deployment_date','Prod. deployment date','date'],['business_approval_date','Business approval date','date'],
     ['release_pull_request','Release pull request','text',false,true],['created_date','Created date','date',true],
     ['owner','Owner','text',true],['approver_name','Approver name','text'],['estimated_hrs','Estimated Hrs','number']
@@ -149,7 +149,7 @@ function setupTrackers(){
     if(key==='status')return pill(r.status);
     if(key==='developer')return r.developer_name;
     if(type==='date')return dateLabel(r[key]);
-    if(key==='description'){const d=r.description||'';return d.length>120?d.slice(0,117)+'…':d||'—';}
+    if(key==='description'||key==='external_status'){const d=r[key]||'';return d.length>120?d.slice(0,117)+'…':d||'—';}
     return r[key]===null||r[key]===undefined||r[key]===''?'—':r[key];
   }
   function renderRows(){
@@ -169,7 +169,7 @@ function setupTrackers(){
           button.addEventListener('click',e=>{e.stopPropagation();openRecord(r.id);});cell(tr,button);continue;
         }
         if(!editing||!editableRecord(r)||(key==='developer'&&!staff)){
-          cell(tr,showValue(r,key,type),key==='description'?'description-preview':'');continue;
+          cell(tr,showValue(r,key,type),(key==='description'||key==='external_status')?'description-preview':'');continue;
         }
         const input=makeInput(field,r,true,true);
         input.classList.add('inline-input');input.setAttribute('aria-label',label+' for '+r.tracker_no);
