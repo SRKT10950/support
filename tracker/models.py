@@ -26,6 +26,9 @@ class Tracker(models.Model):
     release_pull_request = models.CharField(max_length=500,blank=True,default='')
     created_date = models.DateField(default=timezone.localdate,db_index=True)
     owner = models.CharField(max_length=150)
+    approver_name = models.CharField(max_length=150, blank=True, default='')
+    estimated_hrs = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True,
+                                       validators=[MinValueValidator(0)], verbose_name='Estimated Hrs')
     inserted_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
@@ -35,7 +38,9 @@ class Tracker(models.Model):
             models.Index(fields=['developer','created_date'],name='tracker_dev_date_idx'),
             models.Index(fields=['created_date','status'],name='tracker_date_status_idx'),
         ]
-        constraints = [models.CheckConstraint(condition=models.Q(status__in=['Open','In Progress','In UAT','Pending For Deployment','Under Discussion','On Hold','Closed','Rejected']),name='tracker_valid_status')]
+        constraints = [models.CheckConstraint(condition=models.Q(status__in=['Open','In Progress','In UAT','Pending For Deployment','Under Discussion','On Hold','Closed','Rejected']),name='tracker_valid_status'),
+                       models.CheckConstraint(condition=models.Q(estimated_hrs__isnull=True)|models.Q(estimated_hrs__gte=0),
+                                              name='tracker_nonnegative_estimated_hrs')]
     def __str__(self):
         return f'{self.tracker_no} — {self.subject}'
 

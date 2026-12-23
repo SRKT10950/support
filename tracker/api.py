@@ -3,7 +3,7 @@ from django.db import transaction, IntegrityError
 from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Tracker, TrackerSettings
@@ -12,7 +12,7 @@ from .reports import dashboard_report, home_report, period_filter
 from .pagination import RecentPagination
 
 WRITE_FIELDS = {'tracker_no','department','subject','description','type_of_request','developer','status','expected_prod_deployment_date',
-                'prod_deployment_date','business_approval_date','release_pull_request','created_date','owner'}
+                'prod_deployment_date','business_approval_date','release_pull_request','created_date','owner','approver_name','estimated_hrs'}
 
 def lock_writes():
     TrackerSettings.current()
@@ -38,7 +38,7 @@ class TrackerList(generics.ListCreateAPIView):
             qs=qs.filter(Q(tracker_no__icontains=q)|Q(subject__icontains=q)|Q(description__icontains=q)|Q(department__icontains=q)|
                          Q(type_of_request__icontains=q)|Q(developer__username__icontains=q)|
                          Q(developer__first_name__icontains=q)|Q(developer__last_name__icontains=q)|
-                         Q(owner__icontains=q)|Q(release_pull_request__icontains=q))
+                         Q(owner__icontains=q)|Q(approver_name__icontains=q)|Q(release_pull_request__icontains=q))
         for field in ('status','department','developer'):
             value=self.request.query_params.get(field)
             if value:
@@ -131,8 +131,12 @@ class BulkImport(APIView):
                         errors.append({'row':i,'tracker_no':no,'errors':{'tracker_no':'Already exists.'}}); continue
                     if self.mode=='update' and not obj:
                         errors.append({'row':i,'tracker_no':no,'errors':{'tracker_no':'Not found.'}}); continue
+                    if not request.user.is_staff and (obj is None or obj.developer_id != request.user.id):
+                        raise PermissionDenied(f'Only staff or the assigned developer can edit tracker {no}. No changes committed.')
                     s=TrackerSerializer(obj,data={**row,'tracker_no':no},partial=obj is not None)
                     if s.is_valid():
+                        if not request.user.is_staff and s.validated_data.get('developer',obj.developer) != request.user:
+                            raise PermissionDenied('Only staff may reassign trackers. No changes committed.')
                         serializers.append((s,obj is None))
                     else:
                         errors.append({'row':i,'tracker_no':no,'errors':s.errors})
@@ -144,6 +148,17 @@ class BulkImport(APIView):
             return Response({'mode':self.mode,'total':len(records),'inserted':inserted,'updated':updated},status=201 if self.mode=='insert' else 200)
         except IntegrityError:
             return conflict()
+
+class InlineUpdate(BulkImport):
+    # Separate from the staff-only integration endpoints; preserve the same
+    # per-record permission rules as TrackerDetail and commit atomically.
+    permission_classes=[IsAuthenticated]
+    mode='update'
+
+class TrackerFilters(APIView):
+    def get(self,request):
+        departments = list(Tracker.objects.order_by('department').values_list('department',flat=True).distinct())
+        return Response({'departments':departments})
 
 class Report(APIView):
     scope='dashboard'

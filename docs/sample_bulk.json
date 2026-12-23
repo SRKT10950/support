@@ -13,7 +13,9 @@
       "business_approval_date": null,
       "release_pull_request": "",
       "created_date": "2026-12-22",
-      "owner": "Operations"
+      "owner": "Operations",
+      "approver_name": "Team Lead",
+      "estimated_hrs": "4.50"
     },
     {
       "tracker_no": "ST-0002",
@@ -28,7 +30,9 @@
       "business_approval_date": "2026-12-18",
       "release_pull_request": "PR-123",
       "created_date": "2026-12-15",
-      "owner": "Finance Operations"
+      "owner": "Finance Operations",
+      "approver_name": "Team Lead",
+      "estimated_hrs": "4.50"
     }
   ]
 }

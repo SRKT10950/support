@@ -196,6 +196,74 @@ class TrackerTests(TestCase):
             self.assertEqual(r.data['status'], stage)
         self.assertEqual(c.patch(url, {'status': 'Invalid stage'}, format='json').status_code, 400)
 
+    def test_inline_bulk_update_permissions_and_atomicity(self):
+        url = '/api/v1/trackers/inline-update/'
+        c = self.api(self.alice)
+        # Assigned developers can update several of their own records but cannot reassign.
+        good = {'records': [{'tracker_no': 'ST-001', 'status': 'In Progress', 'estimated_hrs': '1.25'},
+                            {'tracker_no': 'ST-003', 'approver_name': 'Technical Lead'}]}
+        r = c.post(url, good, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data['updated'], 2)
+        self.a.refresh_from_db()
+        self.c.refresh_from_db()
+        self.assertEqual(str(self.a.estimated_hrs), '1.25')
+        self.assertEqual(self.c.approver_name, 'Technical Lead')
+        self.assertEqual(self.a.subject, 'Gateway issue')
+        # An unauthorized row rejects the whole batch.
+        r = c.post(url, {'records': [{'tracker_no': 'ST-001', 'status': 'Closed'},
+                                    {'tracker_no': 'ST-002', 'subject': 'Unauthorized'}]}, format='json')
+        self.assertEqual(r.status_code, 403, r.data)
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.status, 'In Progress')
+        r = c.post(url, {'records': [{'tracker_no': 'ST-001', 'developer': 'bob'}]}, format='json')
+        self.assertEqual(r.status_code, 403, r.data)
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.developer, self.alice)
+        self.assertEqual(self.api().post(url, good, format='json').status_code, 401)
+        # Integration bulk endpoints remain staff-only.
+        self.assertEqual(self.bulk('update', [{'tracker_no': 'ST-001', 'status': 'Closed'}], self.alice).status_code, 403)
+        admin = self.api(self.admin)
+        r = admin.post(url, {'records': [{'tracker_no': 'ST-001', 'developer': 'bob'},
+                                        {'tracker_no': 'ST-002', 'department': 'Finance'}]}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.a.refresh_from_db()
+        self.b.refresh_from_db()
+        self.assertEqual(self.a.developer, self.bob)
+        self.assertEqual(self.b.department, 'Finance')
+
+    def test_new_fields_and_filter_metadata(self):
+        url = '/api/v1/trackers/'
+        c = self.api(self.admin)
+        r = self.bulk('upsert', [self.record('ST-HRS', approver_name='Project Approver', estimated_hrs='12.50')])
+        self.assertEqual(r.status_code, 200, r.data)
+        r = c.get(url, {'q': 'Project Approver', 'developer': 'alice', 'department': 'IT', 'status': 'Open'})
+        self.assertEqual(r.data['count'], 1)
+        self.assertEqual(r.data['results'][0]['estimated_hrs'], '12.50')
+        self.assertEqual(r.data['results'][0]['approver_name'], 'Project Approver')
+        self.assertEqual(c.get(url, {'department': 'HR', 'developer': 'alice'}).data['count'], 0)
+        r = c.get('/api/v1/trackers/filters/')
+        self.assertEqual(r.data['departments'], ['HR', 'IT'])
+        self.assertEqual(self.api().get('/api/v1/trackers/filters/').status_code, 401)
+        for value in ('-0.01', '1.234', '10000000', 'invalid'):
+            r = self.bulk('update', [{'tracker_no': 'ST-001', 'status': 'Open'},
+                                     {'tracker_no': 'ST-HRS', 'estimated_hrs': value}])
+            self.assertEqual(r.status_code, 400, r.data)
+            self.a.refresh_from_db()
+            self.assertEqual(self.a.status, 'Closed')
+        r = self.bulk('update', [{'tracker_no': 'ST-HRS', 'estimated_hrs': None, 'approver_name': ''}])
+        self.assertEqual(r.status_code, 200, r.data)
+        tracker = Tracker.objects.get(tracker_no='ST-HRS')
+        self.assertIsNone(tracker.estimated_hrs)
+        self.assertEqual(tracker.approver_name, '')
+        self.assertIsNone(self.a.estimated_hrs)
+        self.assertEqual(self.a.approver_name, '')
+        client = Client()
+        client.force_login(self.alice)
+        page = client.get('/trackers/')
+        for marker in ('developer-filter','department-filter','edit-list','save-inline','Approver name','Estimated Hrs'):
+            self.assertContains(page, marker)
+
     def test_session_csrf(self):
         c=Client(enforce_csrf_checks=True)
         c.force_login(self.alice)
