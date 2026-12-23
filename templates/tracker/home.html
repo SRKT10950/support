@@ -6,6 +6,30 @@
 <div class="error-slot" id="report-error" role="alert"></div><div class="metrics" id="totals" aria-live="polite"></div>
 <div class="section-heading"><div><h2>Current fiscal year</h2><p id="fy-range">Loading fiscal year…</p></div><span class="tag" id="fy-label">FY</span></div>
 <div class="metrics" id="fy" aria-live="polite"></div>
+<section class="panel recent-panel" id="in-progress-tickets" aria-labelledby="in-progress-heading">
+  <div class="panel-heading">
+    <div><h2 id="in-progress-heading">In Progress Tickets</h2>
+      <p>{{ in_progress_count }} ticket{{ in_progress_count|pluralize }} assigned to you{% if in_progress_count > 10 %} · Showing latest 10{% endif %}.</p>
+    </div>
+    <a href="{% url 'trackers' %}?mine=1&amp;status=In%20Progress" class="inline-link">View all in progress →</a>
+  </div>
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Tracker No.</th><th>Subject</th><th>Department</th><th>Status</th><th>Expected prod. date</th><th>Estimated Hrs</th></tr></thead>
+    <tbody>
+      {% for tracker in in_progress_tickets %}
+      <tr>
+        <td><a class="strong" href="{% url 'trackers' %}?mine=1&amp;status=In%20Progress&amp;id={{ tracker.id }}">{{ tracker.tracker_no }}</a></td>
+        <td>{{ tracker.subject }}</td><td>{{ tracker.department }}</td>
+        <td><span class="status-pill in-progress">In Progress</span></td>
+        <td>{{ tracker.expected_prod_deployment_date|date:"d M Y"|default:"—" }}</td>
+        <td>{% if tracker.estimated_hrs is not None %}{{ tracker.estimated_hrs|floatformat:2 }}{% else %}—{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="empty" colspan="6">No in-progress tickets assigned to you.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
 <div class="panel recent-panel"><div class="panel-heading"><div><h2>Recently added to my queue</h2><p>Latest trackers assigned to you.</p></div><a href="{% url 'trackers' %}?mine=1" class="inline-link">View all →</a></div>
 <div class="table-wrap"><table class="data-table"><thead><tr><th>Tracker No.</th><th>Subject</th><th>Department</th><th>Status</th><th>Created date</th></tr></thead><tbody id="my-recent"></tbody></table></div></div>
 </section>

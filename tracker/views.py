@@ -9,7 +9,11 @@ from .models import Tracker, TrackerSettings
 
 @login_required
 def home(request):
-    return render(request,'tracker/home.html')
+    in_progress = Tracker.objects.filter(developer=request.user, status=Tracker.Status.IN_PROGRESS)
+    return render(request, 'tracker/home.html', {
+        'in_progress_tickets': list(in_progress[:10]),
+        'in_progress_count': in_progress.count(),
+    })
 @login_required
 def dashboard(request):
     return render(request,'tracker/dashboard.html')

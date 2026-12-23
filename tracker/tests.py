@@ -296,6 +296,41 @@ class TrackerTests(TestCase):
         client.force_login(self.alice)
         self.assertContains(client.get('/trackers/'), '<th>External Status</th>', html=True)
 
+    def test_home_in_progress_tickets_are_personal_and_current(self):
+        Tracker.objects.bulk_create([
+            Tracker(tracker_no=f'IP-{i:02d}', department='IT', subject=f'My work {i}',
+                    type_of_request='Request', developer=self.alice,
+                    status=Tracker.Status.IN_PROGRESS, owner='ops', created_date=date(2020, 1, 1),
+                    estimated_hrs='2.50')
+            for i in range(12)
+        ])
+        Tracker.objects.create(tracker_no='OTHER-IP', department='IT', subject='Other developer work',
+                               type_of_request='Request', developer=self.bob,
+                               status=Tracker.Status.IN_PROGRESS, owner='ops')
+        Tracker.objects.create(tracker_no='MY-UAT', department='IT', subject='UAT work',
+                               type_of_request='Request', developer=self.alice,
+                               status=Tracker.Status.IN_UAT, owner='ops')
+        client = Client()
+        client.force_login(self.alice)
+        r = client.get('/?year=2026&month=12')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['in_progress_count'], 12)
+        self.assertEqual([tr.tracker_no for tr in r.context['in_progress_tickets']],
+                         [f'IP-{i:02d}' for i in range(11, 1, -1)])
+        self.assertContains(r, 'In Progress Tickets')
+        self.assertContains(r, 'Showing latest 10')
+        self.assertContains(r, '2.50')
+        self.assertContains(r, '?mine=1&amp;status=In%20Progress')
+        self.assertNotContains(r, 'OTHER-IP')
+        self.assertNotContains(r, 'MY-UAT')
+        # View-all link is backed by the exact status and personal filters.
+        results = self.api(self.alice).get('/api/v1/trackers/', {'mine': '1', 'status': 'In Progress'})
+        self.assertEqual(results.data['count'], 12)
+        client.force_login(self.admin)
+        empty = client.get('/')
+        self.assertEqual(empty.context['in_progress_count'], 0)
+        self.assertContains(empty, 'No in-progress tickets assigned to you.')
+
     def test_session_csrf(self):
         c=Client(enforce_csrf_checks=True)
         c.force_login(self.alice)

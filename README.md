@@ -5,7 +5,7 @@ A complete support request tracking application built with Django 5.2, Django RE
 ## Features
 
 - Login/logout and password changes using Django's authentication system.
-- **Home:** only trackers assigned to the signed-in user's developer account; overall status counters with year/month filters, current fiscal year counters, and recent personal trackers.
+- **Home:** only trackers assigned to the signed-in user's developer account; overall status counters with year/month filters, current fiscal year counters, a dedicated In Progress Tickets section (latest 10 assigned in-progress trackers, with a link to all), and recent personal trackers.
 - **Dashboard:** team-wide total, Open, Closed and Rejected counts; daily, yearly, monthly, developer and department breakdowns.
 - **Trackers:** latest 100 inserted records per page, server-side search and status/developer/department/personal filters, all sixteen fields, including a free-text External Status independent of reporting status, detail drawer, new/edit forms, and inline bulk updates with staged changes.
 - **Bulk API:** atomic INSERT, UPDATE and UPSERT using the unique Tracker No. as the match key; per-row validation errors; up to 1,000 JSON objects per request.
